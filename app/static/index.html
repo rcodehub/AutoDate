@@ -577,6 +577,7 @@ let serverSkew = 0;   // server clock - browser clock
 // ---------------------------------------------------------------- tabs
 document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x === b));
+  b.scrollIntoView({ inline: "nearest", block: "nearest" });
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.id === "tab-" + b.dataset.tab));
   if (b.dataset.tab === "archives") loadArchives();
   if (b.dataset.tab === "history") loadHistory();

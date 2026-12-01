@@ -729,6 +729,17 @@ html:is([data-style="console"], [data-style="cockpit"])[data-mode] form button {
 html[data-style="console"][data-mode] form button { border-color: var(--ink); }
 html[data-style="console"][data-mode] form button:hover { background: var(--ink); color: var(--bg); }
 
+/* ---- every path / file name keeps its case (it matters on Linux): no uppercase, no letter-spacing, in all three styles */
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) :is(.path, td.path, .hostpaths, .hostpaths *, .mrow, .mrow *, .mounts, .mounts *, .log > div, .fail .path, .fail .err,
+  #dlgList, #dlgList *, #dlgMounts, #dlgMounts *, #dlgPath, .dlg-m, .dlg-m *, .dlg-b .path, .dir, .nm, .fo, .en, .meta) { text-transform: none; letter-spacing: normal; }
+
+/* ---- phones: the tabs are one row that scrolls sideways inside itself (Cockpit's bottom bar is separate) */
+@media (max-width: 700px) {
+  html:is([data-style="console"], [data-style="editorial"]) nav { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; scroll-snap-type: x proximity; max-width: 100%; }
+  html:is([data-style="console"], [data-style="editorial"]) nav::-webkit-scrollbar { display: none; }
+  html:is([data-style="console"], [data-style="editorial"]) nav button { flex: none; scroll-snap-align: start; white-space: nowrap; }
+}
+
 /* ================================================================ AUTODATE-SPECIFIC (Archives tab, rename / delete dialogs)
    Everything above this line is shared verbatim with AutoExtract and AutoCompress; only this section is AutoDate's.
    The Archives table keeps its markup and its JS (rows expand in place, the page keeps its position): these rules only
@@ -895,3 +906,8 @@ html[data-style="editorial"] #arChips b { font-size: 34px; }
   html[data-style="console"] .detailbox { border-left-width: 6px; padding: 10px 8px 12px; }
   html[data-style="console"] #arChips b, html[data-style="editorial"] #arChips b { font-size: 28px; }
 }
+
+/* paths in the Archives views keep their case (overrides the uppercase of the Console detail line and badges' neighbours) */
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) :is(.detailbox .meta, #arTable td.nm, #arTable td.fo, .entries td.en, .actrow .nm, .actrow .dir) { text-transform: none; letter-spacing: normal; }
+/* expanded entries: columns keep their shape; the box scrolls sideways on a phone */
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) .entries { min-width: 560px; }
