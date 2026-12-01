@@ -47,6 +47,7 @@ Only change the *Host Path* side of the paths. On first start `/downloads` is se
 - **Settings** – all options below, with a folder picker and live checks that show each folder's real location on the server. Folder pickers only show the folders mapped into the container.
 - **History** – every scan and every rename / delete with counts.
 - **Stats** – lifetime totals (archives and entries read, outdated found, renamed, deleted, space freed and where it went), oldest content year seen, a 30-day chart and archive types.
+- **Style** – Classic (default), Console (industrial control panel), Cockpit (side rail with gauges) or Editorial (a newspaper page); the colour theme below still sets the accent. Corners, spacing, font and shadows only apply to Classic.
 - **Theme** – 11 colour themes with light and dark versions, plus corner rounding, spacing, font, shadows and page width. Use ☾/☀ to switch light/dark for your browser.
 
 ## Settings (web UI)
