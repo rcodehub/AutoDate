@@ -728,3 +728,161 @@ html[data-style="editorial"] .err { background: none; border-left: 3px solid var
 html:is([data-style="console"], [data-style="cockpit"])[data-mode] form button { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 html[data-style="console"][data-mode] form button { border-color: var(--ink); }
 html[data-style="console"][data-mode] form button:hover { background: var(--ink); color: var(--bg); }
+
+/* ================================================================ AUTODATE-SPECIFIC (Archives tab, rename / delete dialogs)
+   Everything above this line is shared verbatim with AutoExtract and AutoCompress; only this section is AutoDate's.
+   The Archives table keeps its markup and its JS (rows expand in place, the page keeps its position): these rules only
+   change how it looks, never the size of the wrapper (#arWrap has no padding: the detail box is sized from clientWidth). */
+
+/* plain controls inside the table: sort buttons in the head, the caret in front of a name */
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) :is(.sortb, .caret) { background: none; border: 0; box-shadow: none; border-radius: 0;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; padding: 0; transition: none; }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) :is(.sortb, .caret):hover:not(:disabled) { background: none; box-shadow: none; border: 0; color: var(--text); }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) :is(.sortb, .caret):active:not(:disabled) { transform: none; box-shadow: none; }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) .caret { display: inline-block; width: 22px; margin-left: -22px; font-size: 11px; text-align: left; color: var(--muted); }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) #arTable td.nm { padding-left: 32px; }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) #arTable td.cb { padding-left: 10px; }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) .sortb .ar-ind { font-size: .85em; }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) #arTable tr.detail > td { padding: 0; }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) #arMsg .banner button { box-shadow: none; border: 0; background: none; padding: 0 6px; font-size: 16px; text-transform: none; letter-spacing: 0; }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) #arMsg .banner button:hover:not(:disabled) { background: none; color: var(--text); }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) .pager { margin-top: 14px; }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) .actrow .nm { font-family: var(--mono); }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) #dlgAct .dlg-b { padding: 14px 18px; }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) #dlgAct .radios label { font-weight: 600; }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) .actsum { margin-bottom: 12px; }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) .actrow.no .why, html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) .actrow .perm { color: var(--bad); }
+@media (max-width: 560px) { html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) #dlgAct { width: 96vw; } }
+
+/* ---- Console: ruled table, outdated rows get a solid accent block in the first column */
+html[data-style="console"] .tablewrap { border: 2px solid var(--ink); border-radius: 0; background: var(--panel-solid); }
+html[data-style="console"] #arTable th { white-space: nowrap; padding: 9px 10px; }
+html[data-style="console"] .sortb { font-weight: 800; }
+html[data-style="console"] .sortb:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+html[data-style="console"] .sortb .ar-ind { color: var(--ink); }
+html[data-style="console"] #arTable td { border-bottom: 1px solid var(--hair); }
+html[data-style="console"] #arTable tbody tr.ar:last-child > td, html[data-style="console"] #arTable tbody tr.ar > td { border-bottom: 1px solid var(--hair); }
+html[data-style="console"] #arTable td.nm { font-weight: 700; font-size: 13px; }
+html[data-style="console"] #arTable td.fo { font-size: 11.5px; color: var(--muted); }
+html[data-style="console"] #arTable tbody tr.ar > td { background: transparent; color: var(--ink); }
+html[data-style="console"] #arTable tbody tr.ar:hover > td { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+html[data-style="console"] #arTable tbody tr.ar.out > td { background: transparent; box-shadow: none; }
+html[data-style="console"] #arTable tbody tr.ar.out > td:first-child { background: var(--accent); box-shadow: inset -2px 0 0 var(--ink); }
+html[data-style="console"] #arTable tbody tr.ar.out:hover > td { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+html[data-style="console"] #arTable tbody tr.ar.out:hover > td:first-child { background: var(--accent); }
+html[data-style="console"] #arTable tbody tr.ar.out > td.fo { color: var(--muted); }
+html[data-style="console"] #arTable tbody tr.ar.sel > td { background: repeating-linear-gradient(-45deg, transparent 0 5px, var(--hair) 5px 6px); }
+html[data-style="console"] #arTable tbody tr.ar.sel.out > td:first-child { background: var(--accent); }
+html[data-style="console"] #arTable td.cb input[type=checkbox] { border-color: var(--ink); background: var(--panel-solid); }
+html[data-style="console"] #arTable td.cb input[type=checkbox]:checked { background: var(--ink); }
+html[data-style="console"] #arTable td.cb input[type=checkbox]:checked::after { background: var(--bg); }
+html[data-style="console"] #arTable tr.detail > td { background: var(--panel-solid); border-bottom: 2px solid var(--ink); }
+html[data-style="console"] .detailbox { padding: 12px 14px 14px; border-left: 14px solid var(--ink); }
+html[data-style="console"] .detailbox .meta { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink); }
+html[data-style="console"] .entrybox { border: 2px solid var(--ink); border-radius: 0; background: var(--panel-solid); }
+html[data-style="console"] .entries th { background: var(--panel-solid); border-bottom: 3px solid var(--ink); }
+html[data-style="console"] .entries td.en { font-size: 12px; }
+html[data-style="console"] .entries tr.fol td.en { font-weight: 800; }
+html[data-style="console"] .badge.ok { border: 2px solid var(--hair); color: var(--muted); font-weight: 700; }
+html[data-style="console"] .badge.bad { background: var(--bad); color: var(--bg); border-color: var(--ink); }
+html[data-style="console"] .badge.info { background: var(--accent); color: var(--accent-ink); border-color: var(--ink); }
+html[data-style="console"] .arbar { gap: 10px 14px; margin: 18px 0 12px; }
+html[data-style="console"] .arbar label.inl { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+html[data-style="console"] .arbar select { padding-top: 7px; padding-bottom: 7px; }
+html[data-style="console"] .arsel { gap: 10px; margin-bottom: 14px; }
+html[data-style="console"] #arSelCount { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--ink); min-width: 130px; }
+html[data-style="console"] #arChips > div:nth-child(2) { background: var(--accent); color: var(--accent-ink); }
+html[data-style="console"] #arChips > div:nth-child(2) span { color: var(--accent-ink); }
+html[data-style="console"] #dlgAct .radios label { text-transform: uppercase; letter-spacing: .06em; font-size: 12px; font-weight: 800; }
+html[data-style="console"] .actsum { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; padding: 8px 10px; border: 2px solid var(--ink); background: var(--panel); }
+html[data-style="console"] .actrow { border-bottom: 1px solid var(--hair); }
+html[data-style="console"] .actrow .arrow { color: var(--ink); font-weight: 800; }
+html[data-style="console"] .actrow .dir { font-size: 11.5px; }
+html[data-style="console"] .actrow .nm { font-size: 12.5px; font-weight: 700; }
+
+/* ---- Cockpit: the table is an instrument well inside the panel; readout dates; amber tick + glow on outdated rows */
+html[data-style="cockpit"] nav button[data-tab]::before { border: 0; border-radius: 0; background-repeat: no-repeat; }
+html[data-style="cockpit"] nav button[data-tab="status"]::before { background-image: radial-gradient(circle, currentColor 0 2px, transparent 2.5px 5px, currentColor 5.5px 6.8px, transparent 7.3px); }
+html[data-style="cockpit"] nav button[data-tab="archives"]::before { background:
+  linear-gradient(currentColor, currentColor) 0 1px / 16px 4px no-repeat, linear-gradient(currentColor, currentColor) 2px 5px / 2px 10px no-repeat,
+  linear-gradient(currentColor, currentColor) 12px 5px / 2px 10px no-repeat, linear-gradient(currentColor, currentColor) 2px 13px / 12px 2px no-repeat,
+  linear-gradient(currentColor, currentColor) 5px 8px / 6px 2px no-repeat; }
+html[data-style="cockpit"] nav button[data-tab="settings"]::before { background:
+  linear-gradient(currentColor, currentColor) 0 2px / 16px 2px no-repeat, linear-gradient(currentColor, currentColor) 0 7px / 16px 2px no-repeat, linear-gradient(currentColor, currentColor) 0 12px / 16px 2px no-repeat,
+  linear-gradient(currentColor, currentColor) 10px 0 / 3px 6px no-repeat, linear-gradient(currentColor, currentColor) 3px 5px / 3px 6px no-repeat, linear-gradient(currentColor, currentColor) 9px 10px / 3px 6px no-repeat; }
+html[data-style="cockpit"] nav button[data-tab="history"]::before { background: radial-gradient(circle, transparent 0 6px, currentColor 6.5px 8px, transparent 8.5px), linear-gradient(currentColor, currentColor) 7.2px 3px / 1.6px 6px no-repeat, linear-gradient(currentColor, currentColor) 7.2px 7.4px / 5px 1.6px no-repeat; }
+html[data-style="cockpit"] nav button[data-tab="stats"]::before { background: linear-gradient(currentColor, currentColor) 1px 8px / 3px 8px no-repeat, linear-gradient(currentColor, currentColor) 6.5px 2px / 3px 14px no-repeat, linear-gradient(currentColor, currentColor) 12px 5px / 3px 11px no-repeat; }
+
+html[data-style="cockpit"] .tablewrap { border: 1px solid var(--line); border-radius: 12px; background: var(--well); box-shadow: inset 0 2px 8px rgb(0 0 0 / .14); }
+html[data-style="cockpit"] #arTable th { font-size: 10.5px; letter-spacing: .14em; white-space: nowrap; background: color-mix(in srgb, var(--text) 4%, transparent); }
+html[data-style="cockpit"] .sortb { font-weight: 600; }
+html[data-style="cockpit"] .sortb .ar-ind { color: var(--accent-text); }
+html[data-style="cockpit"] #arTable td.dt, html[data-style="cockpit"] #arTable td.r { font-family: var(--cmono); font-size: 12.5px; letter-spacing: .03em; }
+html[data-style="cockpit"] #arTable td.nm { font-weight: 500; }
+html[data-style="cockpit"] #arTable td.fo { font-family: var(--cmono); font-size: 11.5px; letter-spacing: .01em; }
+html[data-style="cockpit"] #arTable tbody tr.ar > td { background: transparent; }
+html[data-style="cockpit"] #arTable tbody tr.ar:hover > td { background: rgb(128 140 160 / .09); }
+html[data-style="cockpit"] #arTable tbody tr.ar.out > td { background: color-mix(in srgb, var(--warn) 7%, transparent); color: var(--text); }
+html[data-style="cockpit"] #arTable tbody tr.ar.out > td:first-child { box-shadow: inset 3px 0 0 var(--warn), inset 22px 0 26px -18px color-mix(in srgb, var(--warn) 70%, transparent); }
+html[data-style="cockpit"] #arTable tbody tr.ar.out:hover > td { background: color-mix(in srgb, var(--warn) 13%, transparent); }
+html[data-style="cockpit"] #arTable tbody tr.ar.out > td.fo { color: var(--muted); }
+html[data-style="cockpit"] #arTable tbody tr.ar.sel > td { background: var(--accent-soft); }
+html[data-style="cockpit"] #arTable tbody tr.ar.sel.out > td { background: color-mix(in srgb, var(--accent) 14%, color-mix(in srgb, var(--warn) 7%, transparent)); }
+html[data-style="cockpit"] #arTable tr.detail > td { background: rgb(0 0 0 / .16); border-bottom: 1px solid var(--line); }
+html[data-style="cockpit"][data-mode="light"] #arTable tr.detail > td { background: #e9edf2; }
+html[data-style="cockpit"] .entrybox { border: 1px solid var(--line); border-radius: 10px; background: var(--panel-solid); box-shadow: var(--hi); }
+html[data-style="cockpit"] .entries th { background: var(--panel-solid); }
+html[data-style="cockpit"] .detailbox .meta { font-family: var(--cmono); font-size: 12px; letter-spacing: .02em; }
+html[data-style="cockpit"] .entries td.r, html[data-style="cockpit"] .entries td:last-child { font-family: var(--cmono); font-size: 12px; letter-spacing: .03em; }
+html[data-style="cockpit"] .badge { display: inline-flex; align-items: center; gap: 6px; font: 600 10.5px/1.4 var(--cmono); letter-spacing: .1em; text-transform: uppercase; padding: 2px 8px; }
+html[data-style="cockpit"] .badge.ok { padding: 2px 0; color: var(--muted); }
+html[data-style="cockpit"] .badge.ok::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+html[data-style="cockpit"] .badge.bad::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 6px var(--bad); }
+html[data-style="cockpit"] .arbar { margin: 16px 0 12px; }
+html[data-style="cockpit"] .arbar label.inl { font-size: 13px; }
+html[data-style="cockpit"] #arSelCount { font: 600 11px/1 var(--cmono); letter-spacing: .1em; text-transform: uppercase; }
+html[data-style="cockpit"] #arChips { grid-template-columns: repeat(auto-fill, minmax(150px, 190px)); }
+html[data-style="cockpit"] #arChips > div:nth-child(2) b { color: var(--warn); text-shadow: 0 0 12px color-mix(in srgb, var(--warn) 55%, transparent); }
+html[data-style="cockpit"] #arChips > div:nth-child(2) { border-left: 3px solid var(--warn); }
+html[data-style="cockpit"] .actrow { border-bottom: 1px solid var(--line); }
+html[data-style="cockpit"] .actrow .arrow { color: var(--accent-text); }
+html[data-style="cockpit"] .actsum { font-family: var(--cmono); font-size: 12.5px; letter-spacing: .03em; padding: 10px 12px; background: var(--well); border: 1px solid var(--line); border-radius: 10px; }
+html[data-style="cockpit"] .actrow .nm { font-size: 12px; }
+
+/* ---- Editorial: a print table; serif names; outdated rows carry a thin accent rule and an italic note */
+html[data-style="editorial"] .tablewrap { border: 0; border-radius: 0; }
+html[data-style="editorial"] #arTable th { white-space: nowrap; }
+html[data-style="editorial"] .sortb { font-weight: 600; }
+html[data-style="editorial"] .sortb:hover:not(:disabled) { color: var(--accent-text); }
+html[data-style="editorial"] .sortb .ar-ind { color: var(--accent-text); }
+html[data-style="editorial"] #arTable td.nm { font: 500 16px/1.35 var(--serif); font-variant-numeric: lining-nums; color: var(--text); }
+html[data-style="editorial"] #arTable td.nm .muted { font: 12.5px var(--sans); }
+html[data-style="editorial"] #arTable td.fo { font-size: 11.5px; }
+html[data-style="editorial"] #arTable td.dt, html[data-style="editorial"] #arTable td.r { font-size: 14px; }
+html[data-style="editorial"] #arTable tbody tr.ar > td { background: transparent; }
+html[data-style="editorial"] #arTable tbody tr.ar:hover > td { background: color-mix(in srgb, var(--text) 5%, transparent); }
+html[data-style="editorial"] #arTable tbody tr.ar.out > td { background: transparent; color: var(--text); }
+html[data-style="editorial"] #arTable tbody tr.ar.out > td:first-child { box-shadow: inset 2px 0 0 var(--accent-text); }
+html[data-style="editorial"] #arTable tbody tr.ar.out:hover > td { background: color-mix(in srgb, var(--text) 5%, transparent); }
+html[data-style="editorial"] #arTable tbody tr.ar.out > td.nm::after { content: "outdated"; display: block; font: italic 400 12.5px/1.3 var(--serif); letter-spacing: .02em; color: var(--accent-text); margin-top: 1px; }
+html[data-style="editorial"] #arTable tbody tr.ar.out > td.fo { color: var(--muted); }
+html[data-style="editorial"] #arTable tbody tr.ar.sel > td { background: color-mix(in srgb, var(--text) 8%, transparent); }
+html[data-style="editorial"] #arTable tr.detail > td { background: color-mix(in srgb, var(--text) 3.5%, transparent); border-bottom: 1px solid var(--text); }
+html[data-style="editorial"] .detailbox .meta { font: italic 14px/1.4 var(--serif); }
+html[data-style="editorial"] .entrybox { border: 0; border-top: 1px solid var(--text); border-bottom: 1px solid var(--text); border-radius: 0; background: var(--bg); }
+html[data-style="editorial"] .entries { border: 0; }
+html[data-style="editorial"] .entries th { background: var(--bg); }
+html[data-style="editorial"] .entries td.en { font: 500 14px/1.35 var(--serif); }
+html[data-style="editorial"] .entries tr.fol td.en { font-weight: 700; }
+html[data-style="editorial"] .badge.ok { border: 0; color: var(--muted); font: italic 400 13px var(--serif); text-transform: none; letter-spacing: 0; padding: 0; }
+html[data-style="editorial"] .badge.bad { color: var(--bad); border-color: var(--bad); }
+html[data-style="editorial"] .badge.info { color: var(--accent-text); border-color: var(--accent-text); background: none; }
+html[data-style="editorial"] .arbar { margin: 18px 0 14px; gap: 8px 22px; }
+html[data-style="editorial"] .arbar label.inl { font-size: 14px; }
+html[data-style="editorial"] .arsel { gap: 8px 20px; margin-bottom: 14px; }
+html[data-style="editorial"] #arSelCount { font: italic 14px var(--serif); min-width: 110px; }
+html[data-style="editorial"] #arChips > div:nth-child(2) b { color: var(--accent-text); }
+html[data-style="editorial"] .actrow { border-bottom: 1px solid var(--rule); }
+html[data-style="editorial"] .actrow .arrow { color: var(--accent-text); }
+html[data-style="editorial"] .actsum { font: 700 18px/1.3 var(--serif); }
+html[data-style="editorial"] .actrow .dir { font-style: italic; }
