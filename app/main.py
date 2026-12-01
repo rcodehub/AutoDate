@@ -94,7 +94,7 @@ def creds_ok(user, password):
 
 @app.before_request
 def require_login():
-    if not AUTH_ON or request.path in ("/health", "/login", "/static/theme.js"):
+    if not AUTH_ON or request.path in ("/health", "/login", "/static/theme.js", "/static/styles.css", "/api/ui/look"):
         return None
     if session.get("ok"):
         return None
@@ -237,10 +237,10 @@ def api_log():
 
 UI_PATH = os.path.join(CONFIG_DIR, "ui.json")
 UI_DEFAULTS = {"theme": "default", "radius": 10, "density": "comfortable", "font": "", "shadow": "none",
-               "width": "wide", "mode": "auto"}
+               "width": "wide", "mode": "auto", "style": "classic"}
 UI_CHOICES = {"density": ("compact", "comfortable", "spacious"), "font": ("", "system", "rounded", "serif", "mono"),
               "shadow": ("none", "soft", "strong"), "width": ("standard", "wide", "full"),
-              "mode": ("auto", "light", "dark")}
+              "mode": ("auto", "light", "dark"), "style": ("classic", "console", "cockpit", "editorial")}
 UI_THEMES = ("default", "unraid", "midnight", "nord", "dracula", "solarized", "forest", "rose", "glass",
              "contrast", "terminal")
 
@@ -284,6 +284,12 @@ def api_ui():
         except OSError as e:
             return jsonify(error=f"Could not save the look: {e}"), 500
         return jsonify(ok=True, ui=ui)
+    return jsonify(ui=load_ui())
+
+
+@app.route("/api/ui/look")
+def api_ui_look():
+    """The saved look only (cosmetic, no secrets). Open without a login so the login page can match the app."""
     return jsonify(ui=load_ui())
 
 

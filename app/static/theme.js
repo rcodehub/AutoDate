@@ -3,8 +3,10 @@
  * Look & feel for AutoDate (same theme set as the unraid-home project).
  * Loaded in <head> so the saved look is applied before the page paints (no flash).
  *
- * look  = { theme, radius, density, font, shadow, width, mode }   - saved on the server (/data/ui.json)
+ * look  = { theme, radius, density, font, shadow, width, mode, style }   - saved on the server (/data/ui.json)
  * mode  = auto | light | dark; each browser can override it (localStorage), the server value is the default.
+ * style = classic | console | cockpit | editorial. Classic is the original design; the others (static/styles.css) bring
+ *         their own neutrals and layout and only take the ACCENT colour from the theme.
  * A theme has a light and a dark palette: bg, bg2 (optional gradient), surface, text, muted, border, accent.
  */
 (function () {
@@ -53,7 +55,20 @@
   const DENSITY = { compact: { pad: "10px 12px", gap: "10px" }, comfortable: { pad: "14px 16px", gap: "14px" },
                     spacious: { pad: "20px 22px", gap: "20px" } };
   const WIDTH = { standard: "1100px", wide: "1600px", full: "100%" };
-  const DEFAULTS = { theme: "default", radius: 10, density: "comfortable", font: "", shadow: "none", width: "wide", mode: "auto" };
+  const DEFAULTS = { theme: "default", radius: 10, density: "comfortable", font: "", shadow: "none", width: "wide", mode: "auto", style: "classic" };
+  // Looks other than classic. Their neutrals live here (not in CSS) so every var(--bg) / var(--text) / ... follows them.
+  const STYLES = [
+    { id: "classic", name: "Classic", desc: "Soft cards, rounded corners" },
+    { id: "console", name: "Console", desc: "Hard borders, block type, mono",
+      light: { bg: "#f1efe7", surface: "#f1efe7", text: "#111111", muted: "#55524a", border: "#111111" },
+      dark: { bg: "#0d0d0c", surface: "#0d0d0c", text: "#e9e6dc", muted: "#9a968a", border: "#e9e6dc" } },
+    { id: "cockpit", name: "Cockpit", desc: "Side rail, gauges and readouts",
+      light: { bg: "#e7eaee", surface: "#f7f8fa", text: "#141a22", muted: "#4f5a68", border: "#cfd5dd", panel: "#f7f8fa" },
+      dark: { bg: "#0a0e14", surface: "#121821", text: "#e3e9f0", muted: "#8d9aab", border: "rgba(255,255,255,.1)", panel: "rgba(255,255,255,.035)" } },
+    { id: "editorial", name: "Editorial", desc: "Newspaper columns, serif headlines",
+      light: { bg: "#f8f5ee", surface: "#f8f5ee", text: "#1c1a16", muted: "#6b6559", border: "#d9d2c3" },
+      dark: { bg: "#15130f", surface: "#15130f", text: "#ece6d8", muted: "#a39b8b", border: "#3a352c" } },
+  ];
   // status colours stay recognisable in every theme
   const STATUS = {
     light: { warn: "#b45309", "warn-soft": "#fef3c7", bad: "#b42318", "bad-soft": "#fde8e6", ok: "#15803d" },
@@ -81,11 +96,27 @@
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
 
+  // darken (or lighten) the accent until it reads as text (4.5:1) on the given background
+  function contrast(a, b) { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function readable(accent, bg, ink) {
+    const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const A = rgb(accent), I = rgb(ink);
+    for (let k = 0; k <= 10; k++) {
+      const f = 1 - k / 10;
+      const hex = "#" + A.map((v, i) => Math.round(v * f + I[i] * (1 - f)).toString(16).padStart(2, "0")).join("");
+      if (contrast(hex, bg) >= 4.5) return hex;
+    }
+    return ink;
+  }
+
   function apply(next, opts) {
     look = { ...DEFAULTS, ...(next || {}) };
     const t = THEMES.find((x) => x.id === look.theme) || THEMES[0];
     const mode = effective();
-    const p = t[mode];
+    const sty = STYLES.find((x) => x.id === look.style && x.light) || STYLES[0];
+    if (!sty.light) look.style = "classic";
+    const p = sty.light ? { ...t[mode], ...sty[mode] } : t[mode];
+    root.dataset.style = sty.id;
     root.dataset.mode = mode;
     root.dataset.theme = t.id;
     root.style.colorScheme = mode;
@@ -93,21 +124,22 @@
     applied = [];
     const set = (n, v) => { root.style.setProperty(n, v); applied.push(n); };
     set("--bg", p.bg);
-    set("--bg-fill", p.bg2 ? `linear-gradient(135deg, ${p.bg}, ${p.bg2})` : p.bg);
-    set("--panel", t.glass ? `color-mix(in srgb, ${p.surface} ${mode === "dark" ? 55 : 60}%, transparent)` : p.surface);
+    set("--bg-fill", p.bg2 && !sty.light ? `linear-gradient(135deg, ${p.bg}, ${p.bg2})` : p.bg);
+    set("--panel", p.panel ? p.panel : t.glass && !sty.light ? `color-mix(in srgb, ${p.surface} ${mode === "dark" ? 55 : 60}%, transparent)` : p.surface);
     set("--panel-solid", p.surface);
-    set("--blur", t.glass ? "14px" : "0px");
+    set("--blur", t.glass && !sty.light ? "14px" : "0px");
     set("--text", p.text);
     set("--muted", p.muted);
     set("--line", p.border);
     set("--accent", p.accent);
-    set("--accent-ink", luminance(p.accent) > 0.4 ? "#111111" : "#ffffff");
+    set("--accent-ink", luminance(p.accent) > (sty.light ? 0.18 : 0.4) ? "#111111" : "#ffffff");
+    if (sty.light) set("--accent-text", readable(t[mode].accent, p.surface, p.text));
     set("--accent-soft", `color-mix(in srgb, ${p.accent} ${mode === "dark" ? 22 : 14}%, ${p.surface})`);
     for (const [k, v] of Object.entries(STATUS[mode])) set("--" + k, v);
     const r = Math.max(0, Math.min(24, Number(look.radius) || 0));
     set("--radius", r + "px");
     set("--radius-sm", Math.round(r * 0.75) + "px");
-    set("--bw", (t.border || 1) + "px");
+    set("--bw", (sty.light ? 1 : (t.border || 1)) + "px");
     const d = DENSITY[look.density] || DENSITY.comfortable;
     set("--pad", d.pad);
     set("--gap", d.gap);
@@ -130,7 +162,7 @@
   };
   if (mq && mq.addEventListener) mq.addEventListener("change", () => { if (modePref() === "auto") apply(look); });
 
-  window.Theme = { THEMES, FONTS, DEFAULTS, apply, mode, get look() { return { ...look }; } };
+  window.Theme = { THEMES, STYLES, FONTS, DEFAULTS, apply, mode, get look() { return { ...look }; } };
 
   let cached = null;
   try { cached = JSON.parse(store.get("ad-look") || "null"); } catch (e) { /* ignore */ }

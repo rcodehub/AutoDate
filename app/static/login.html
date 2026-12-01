@@ -23,6 +23,7 @@ input:focus { outline:2px solid var(--accent); outline-offset:-1px; }
 button { font:inherit; font-weight:600; width:100%; border:0; border-radius:var(--radius-sm,8px); padding:10px; background:var(--accent); color:var(--accent-ink); cursor:pointer; }
 .err { background:var(--bad-soft); color:var(--bad); border-radius:var(--radius-sm,8px); padding:9px 12px; margin-bottom:14px; font-size:14px; }
 </style>
+<link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
 <form method="post" action="/login">
@@ -36,6 +37,8 @@ button { font:inherit; font-weight:600; width:100%; border:0; border-radius:var(
   <button type="submit">Sign in</button>
 </form>
 <script>
+// the saved look is cosmetic; fetch it so a first visit (empty browser cache) matches the app
+fetch("/api/ui/look").then((r) => r.json()).then((d) => { if (d && d.ui && window.Theme) Theme.apply(d.ui); }).catch(() => {});
 const e = new URLSearchParams(location.search).get("e");
 const msg = { bad: "Wrong username or password.", locked: "Too many failed attempts. Wait a few minutes and try again." }[e];
 if (msg) { const el = document.getElementById("err"); el.textContent = msg; el.hidden = false; }

@@ -121,6 +121,7 @@ td.n { width: 70px; white-space: nowrap; } td.t { width: 80px; white-space: nowr
 .banner.ok { background: var(--accent-soft); color: var(--accent); }
 .fail { padding: 6px 0; border-bottom: 1px solid var(--line); } .fail:last-child { border: 0; }
 .fail .err { color: var(--bad); font-size: 13px; }
+.fail .path, .fail .err { overflow-wrap: anywhere; }
 /* settings */
 .field { margin: 0 0 14px; }
 .field > label { display: block; font-weight: 600; margin-bottom: 4px; }
@@ -251,6 +252,7 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 .actrow .perm { color: var(--bad); font-weight: 700; }
 @media (max-width: 560px) { .arbar input[type=text] { max-width: none; } }
 </style>
+<link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
 <header>
@@ -479,8 +481,12 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
   <div class="tp-head"><h2>Appearance</h2><button class="iconbtn" id="tpClose" aria-label="Close">✕</button></div>
   <h3>Mode <span style="text-transform:none;letter-spacing:0;font-weight:400">(this browser)</span></h3>
   <div class="seg" id="tpMode"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
-  <h3>Theme</h3>
+  <h3>Style</h3>
+  <div class="tp-styles" id="tpStyles"></div>
+  <h3>Theme <span class="tp-sub" style="text-transform:none;letter-spacing:0;font-weight:400">(colour)</span></h3>
   <div class="tp-themes" id="tpThemes"></div>
+  <div id="tpClassic">
+  <div class="hint tp-note" id="tpNote" hidden>Set by the style: corners, spacing, font and shadows.</div>
   <h3>Corners <span id="tpRadiusV" style="text-transform:none;letter-spacing:0;font-weight:400"></span></h3>
   <input type="range" id="tpRadius" min="0" max="24" step="1">
   <h3>Spacing</h3>
@@ -489,6 +495,7 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
   <div class="seg" data-k="font"><button data-v="">Theme</button><button data-v="system">System</button><button data-v="rounded">Rounded</button><button data-v="serif">Serif</button><button data-v="mono">Mono</button></div>
   <h3>Shadows</h3>
   <div class="seg" data-k="shadow"><button data-v="none">None</button><button data-v="soft">Soft</button><button data-v="strong">Strong</button></div>
+  </div>
   <h3>Page width</h3>
   <div class="seg" data-k="width"><button data-v="standard">Standard</button><button data-v="wide">Wide</button><button data-v="full">Full screen</button></div>
   <div class="tp-foot"><button class="small" id="tpReset">Reset to defaults</button><span class="muted small" id="tpMsg"></span></div>
@@ -669,6 +676,7 @@ function renderStatus(d) {
   $("cData").textContent = fmtNum(e.entries || 0);
   $("cUnBox").hidden = !e.unchanged; $("cUn").textContent = e.unchanged || 0;
   $("barfill").style.width = (e.found ? Math.min(100, e.done / e.found * 100) : 0) + "%";
+  styleHook(e);
 
   // threads
   $("cCanBox").hidden = !e.cancelled; $("cCan").textContent = e.cancelled || 0;
@@ -1204,6 +1212,22 @@ setInterval(() => { if ($("tab-stats").classList.contains("on")) loadStats().cat
 let resizeT = null;
 window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (statsData && $("tab-stats").classList.contains("on")) renderChart(); }, 150); });
 
+// ---------------------------------------------------------------- style hooks
+// Data for styles.css (gauge, LED, dateline). Harmless in the classic look. Does not touch any existing id or class.
+function styleHook(e) {
+  const root = document.documentElement;
+  const pct = e.found ? Math.min(100, e.done / e.found * 100) : 0;
+  root.dataset.state = e.state === "idle" ? "idle" : e.state === "stopping" ? "stopping" : "running";
+  root.style.setProperty("--pct", pct.toFixed(1));
+  root.style.setProperty("--pct-txt", '"' + Math.round(pct) + '%"');
+  root.style.setProperty("--gauge-sub", '"' + e.done + " of " + e.found + '"');
+  const d = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  const app = (document.querySelector("header h1") || {}).textContent || "";
+  root.style.setProperty("--dl-date", JSON.stringify(d));
+  root.style.setProperty("--dl-app", JSON.stringify(app));
+  document.querySelectorAll(".cards .big, .cards .path, .tile .v").forEach((el) => el.toggleAttribute("data-empty", el.textContent.trim() === "-"));
+}
+
 // ---------------------------------------------------------------- appearance
 let uiSaveT = null;
 function syncModeBtn() {
@@ -1214,6 +1238,16 @@ function syncModeBtn() {
 }
 function renderThemePanel() {
   const look = Theme.look, m = Theme.mode.effective();
+  const sbox = $("tpStyles"); sbox.replaceChildren();
+  for (const st of Theme.STYLES) {
+    sbox.append(h("button", { class: "tp-card tp-style", "aria-pressed": String(st.id === look.style), onclick: () => setLook({ style: st.id }) },
+      h("span", { class: "sp sp-" + st.id, "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i")),
+      h("b", {}, st.name), h("span", { class: "tp-sd" }, st.desc)));
+  }
+  const fixed = look.style !== "classic";
+  $("tpNote").hidden = !fixed;
+  $("tpClassic").classList.toggle("fixed", fixed);
+  $("tpClassic").querySelectorAll("button, input").forEach((el) => { el.disabled = fixed; });
   const box = $("tpThemes"); box.replaceChildren();
   for (const t of Theme.THEMES) {
     const p = t[m];
@@ -1251,6 +1285,7 @@ $("tpReset").addEventListener("click", () => setLook({ ...Theme.DEFAULTS }));
 window.addEventListener("ad-theme", syncModeBtn);
 api("/api/ui").then((d) => { Theme.apply(d.ui); syncModeBtn(); }).catch(() => {});
 syncModeBtn();
+styleHook({ state: "idle", done: 0, found: 0 });
 
 // ---------------------------------------------------------------- archives
 const AR_PAGE = 200;
