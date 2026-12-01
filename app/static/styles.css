@@ -8,7 +8,7 @@
  * theme.js supplies the neutrals of each style (--bg --panel --text --muted --line) and the accent colour from the
  * chosen theme (--accent, --accent-ink = black/white text on a solid accent, --accent-text = accent that reads as text).
  * index.html supplies a few hooks (see "style hooks"): html[data-state=idle|running|stopping], --pct, --pct-txt,
- * --gauge-sub and --dateline.
+ * --gauge-sub, --dl-date and --dl-app (the editorial dateline).
  */
 
 /* ================================================================ Appearance panel: style chooser */
@@ -48,13 +48,14 @@
 .tpanel .sp-editorial i:nth-child(4) { right: 6px; width: 42%; top: 30px; height: 20px; border-left: 1px solid #d9d2c3; padding-left: 4px;
   background: repeating-linear-gradient(#6b6559 0 1px, transparent 1px 4px) no-repeat right / calc(100% - 5px) 100%; }
 /* the controls a style sets itself */
-.tpanel #tpClassic.fixed > :not(.tp-note) { opacity: .45; }
+.tpanel #tpClassic.fixed > :not(.tp-note, h3) { opacity: .45; }
+.tpanel #tpClassic.fixed > h3 { color: var(--muted); }
 .tpanel .tp-note { margin: 14px 0 0; padding: 8px 10px; border: 1px dashed var(--line); font-size: 13px; }
 
 /* ================================================================ shared by the three new styles */
 /* a left-over "Not running" row next to the live thread rows */
-html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"])[data-state="running"] tbody > tr > td.idle[colspan]:only-child { display: none; }
-html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"])[data-state="running"] tbody > tr:has(> td.idle[colspan]:only-child) { display: none; }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"])[data-state="running"] #threads > tr > td.idle[colspan]:only-child { display: none; }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"])[data-state="running"] #threads > tr:has(> td.idle[colspan]:only-child) { display: none; }
 html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) :is(.fail .err, .fail .path, .banner, .hint, .tip, .muted.small, .mrow .path) { overflow-wrap: anywhere; }
 html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) .row > input { min-width: 0; }
 /* the hidden attribute always wins over the display rules of these styles */
@@ -85,7 +86,7 @@ html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]
   html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) .mrow > button:nth-of-type(2) { grid-column: 2; }
 }
 /* a summary value that has no value yet ("-") reads as empty, not as a stray dash (data-empty comes from the style hook) */
-html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) [data-empty] { color: var(--muted); font-weight: 400; opacity: .7; }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) [data-empty] { color: var(--muted); font-weight: 400; opacity: 1; }
 /* thread rows on a phone: the path gets a full-width line of its own */
 @media (max-width: 600px) {
   html:is([data-style="console"], [data-style="editorial"]) table:has(tr[data-slot]), html:is([data-style="console"], [data-style="editorial"]) table:has(tr[data-slot]) > tbody { display: block; }
@@ -225,6 +226,7 @@ html[data-style="console"] .badge { border-radius: 0; border: 2px solid var(--in
 html[data-style="console"] .fail { border-bottom: 1px solid var(--hair); }
 html[data-style="console"] .missing { color: var(--bad); font-weight: 700; } 
 html[data-style="console"] .okline, html[data-style="console"] .warnline { font-weight: 700; }
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"])[data-mode="light"] .okline { color: #116633; }   /* the default green is 4.2-4.4:1 on these papers */
 
 /* fields */
 html[data-style="console"] .field > label, html[data-style="console"] .check label { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; }

@@ -1423,8 +1423,18 @@ function arRevealDetail(tr, box) {
   const vh = window.innerHeight, r = box.getBoundingClientRect();
   const need = Math.min(r.bottom, r.top + 220) - (vh - 8);
   if (need <= 0) return;
-  const hd = document.querySelector("header"), room = tr.getBoundingClientRect().top - (hd ? hd.offsetHeight : 0) - 8;
+  const room = tr.getBoundingClientRect().top - stickyTop() - 8;
   if (room > 0) window.scrollBy(0, Math.min(need, room));
+}
+// how much of the top of the viewport the header covers: only a fixed/sticky header that spans the top edge counts
+// (not the Cockpit side rail or a bottom bar)
+function stickyTop() {
+  const hd = document.querySelector("header");
+  if (!hd) return 0;
+  const pos = getComputedStyle(hd).position;
+  if (pos !== "fixed" && pos !== "sticky") return 0;
+  const r = hd.getBoundingClientRect();
+  return r.width > window.innerWidth / 2 && r.top <= 1 ? Math.max(0, r.bottom) : 0;
 }
 function arMakeDetail(it) {
   let d = arDet.get(it.path);
@@ -1443,11 +1453,11 @@ function arRender() {
   arLastKey = key;
   // remember where the user is: the first row that is on screen, plus the inner scroll of every open detail
   let anchor = null;
-  const hdH = (document.querySelector("header") || { offsetHeight: 0 }).offsetHeight;
+  const hdH = stickyTop();
   if (keep) {
     for (const tr of $("arBody").querySelectorAll("tr.ar")) {
       const r = tr.getBoundingClientRect();
-      if (r.bottom > hdH) { anchor = { path: tr.title, top: r.top }; break; }
+      if (r.bottom > hdH && r.top < window.innerHeight) { anchor = { path: tr.title, top: r.top }; break; }
     }
   }
   const wrap = $("arWrap"), wl = wrap.scrollLeft, wt = wrap.scrollTop;
