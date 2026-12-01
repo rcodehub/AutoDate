@@ -886,3 +886,12 @@ html[data-style="editorial"] .actrow { border-bottom: 1px solid var(--rule); }
 html[data-style="editorial"] .actrow .arrow { color: var(--accent-text); }
 html[data-style="editorial"] .actsum { font: 700 18px/1.3 var(--serif); }
 html[data-style="editorial"] .actrow .dir { font-style: italic; }
+
+/* summary chips: "14.8 MB" must stay on one line; the detail box gives room back on a phone */
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) #arChips b { white-space: nowrap; }
+html[data-style="console"] #arChips b { font-size: 34px; }
+html[data-style="editorial"] #arChips b { font-size: 34px; }
+@media (max-width: 560px) {
+  html[data-style="console"] .detailbox { border-left-width: 6px; padding: 10px 8px 12px; }
+  html[data-style="console"] #arChips b, html[data-style="editorial"] #arChips b { font-size: 28px; }
+}
