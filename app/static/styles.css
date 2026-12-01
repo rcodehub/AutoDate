@@ -730,7 +730,7 @@ html[data-style="console"][data-mode] form button { border-color: var(--ink); }
 html[data-style="console"][data-mode] form button:hover { background: var(--ink); color: var(--bg); }
 
 /* ---- every path / file name keeps its case (it matters on Linux): no uppercase, no letter-spacing, in all three styles */
-html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) :is(.path, td.path, .hostpaths, .hostpaths *, .mrow, .mrow *, .mounts, .mounts *, .log > div, .fail .path, .fail .err,
+html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]) :is(.path, td.path, .hostpaths, .hostpaths *, .mrow, .mrow :not(button), .mounts, .mounts *, .log > div, .fail .path, .fail .err,
   #dlgList, #dlgList *, #dlgMounts, #dlgMounts *, #dlgPath, .dlg-m, .dlg-m *, .dlg-b .path, .dir, .nm, .fo, .en, .meta) { text-transform: none; letter-spacing: normal; }
 
 /* ---- phones: the tabs are one row that scrolls sideways inside itself (Cockpit's bottom bar is separate) */
@@ -740,6 +740,7 @@ html:is([data-style="console"], [data-style="cockpit"], [data-style="editorial"]
   html:is([data-style="console"], [data-style="editorial"]) nav button { flex: none; scroll-snap-align: start; white-space: nowrap; }
 }
 
+/* ================================================================ END OF SHARED PART - keep identical in AutoExtract, AutoCompress and AutoDate */
 /* ================================================================ AUTODATE-SPECIFIC (Archives tab, rename / delete dialogs)
    Everything above this line is shared verbatim with AutoExtract and AutoCompress; only this section is AutoDate's.
    The Archives table keeps its markup and its JS (rows expand in place, the page keeps its position): these rules only
