@@ -72,3 +72,36 @@ jobs:
             BUILD_NUMBER=${{ github.run_number }}
             BUILD_SHA=${{ github.sha }}
             BUILD_DATE=${{ steps.build.outputs.date }}
+
+  release:
+    # A GitHub release build-N for every image published from main, carrying the finished Unraid
+    # template (build number + newest CHANGELOG sections in <Changes>) as unraid-template.xml.
+    # rcodehub/Unraid-CA-Apps pulls it from the latest release (its apps.json), so this repository
+    # needs no secrets: the built-in token only creates the release here.
+    needs: publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stamp the Unraid template
+        run: |
+          cp autodate.xml unraid-template.xml
+          python3 .github/scripts/stamp_template.py unraid-template.xml CHANGELOG.md \
+            "$(TZ=America/New_York date +%Y-%m-%d)" "${{ github.run_number }}" 4
+          python3 -c "import xml.dom.minidom as m; m.parse('unraid-template.xml')"
+      - name: GitHub release with the template
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: build-${{ github.run_number }}
+        run: |
+          awk '/^### /{n++} n==1' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "Build ${{ github.run_number }}" > notes.md
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" unraid-template.xml --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" unraid-template.xml --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "Build ${{ github.run_number }}" \
+              --notes-file notes.md --latest
+          fi
