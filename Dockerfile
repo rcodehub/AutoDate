@@ -1,17 +1,23 @@
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 # Archive listers (nothing is ever extracted): unrar (official RarLab tool, Debian non-free) for .rar incl.
-# multi-part sets, 7-Zip (+ its RAR plugin) for .7z/.zip and split sets, unzip, GNU tar with xz/bzip2 for tarballs.
+# multi-part sets, 7-Zip (+ its RAR plugin) for .7z and split sets, GNU tar with xz/bzip2 for tarballs.
 # (Alpine's 7-Zip is built without RAR support, so the image is Debian based.)
 RUN sed -i 's/^Components: main$/Components: main non-free/' /etc/apt/sources.list.d/debian.sources \
  && apt-get update \
- && apt-get install -y --no-install-recommends unrar 7zip 7zip-rar unzip xz-utils bzip2 tzdata \
+ && apt-get upgrade -y \
+ && apt-get install -y --no-install-recommends unrar 7zip 7zip-rar xz-utils bzip2 tzdata \
  && rm -rf /var/lib/apt/lists/* \
- && unrar | head -2 && 7z i | grep -qi rar && unzip -v | head -1 && tar --version | head -1
+ && unrar | head -2 && 7z i | grep -qi rar && tar --version | head -1
 
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Install the app's packages, then remove pip itself (and the copy bundled with ensurepip):
+# nothing installs packages at runtime, and a pip left in the image only adds scanner findings.
+RUN pip install --no-cache-dir -r requirements.txt \
+ && pip uninstall -y pip \
+ && rm -rf /usr/local/lib/python3*/ensurepip /root/.cache \
+ && python3 --version && ! python3 -m pip --version 2>/dev/null
 
 COPY app/ /app/
 

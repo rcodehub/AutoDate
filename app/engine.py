@@ -54,7 +54,6 @@ class Halted(Exception):
 
 def which_tools():
     return {
-        "unzip": shutil.which("unzip"),
         "unrar": shutil.which("unrar"),
         "7z": shutil.which("7zz") or shutil.which("7z") or shutil.which("7za"),
         "tar": shutil.which("tar"),

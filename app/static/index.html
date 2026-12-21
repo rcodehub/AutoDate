@@ -922,9 +922,8 @@ async function loadSettings() {
     : "Nothing saved yet - these are the defaults. Press Save settings to store them in " + st.path + ".";
   const warn = $("toolWarn"); warn.replaceChildren();
   const t = d.tools, msgs = [];
-  if (!t.unzip && !t["7z"]) msgs.push("No ZIP tool found - .zip files cannot be read.");
   if (!t.unrar && !t["7z"]) msgs.push("No RAR tool found - .rar files cannot be read.");
-  if (!t["7z"]) msgs.push("7-Zip is not installed - .7z files cannot be read.");
+  if (!t["7z"]) msgs.push("7-Zip is not installed - .7z files and split .zip sets cannot be read.");
   if (!t.tar) msgs.push("tar is not installed - tar files cannot be read.");
   if (msgs.length) warn.append(h("div", { class: "banner warn" }, msgs.join(" ")));
   if (!d.auth_enabled) warn.append(h("div", { class: "banner warn" }, "No password is set (UI_PASSWORD). Anyone who can reach this page can change settings, rename and delete archives."));
