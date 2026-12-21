@@ -73,6 +73,61 @@ jobs:
             BUILD_SHA=${{ github.sha }}
             BUILD_DATE=${{ steps.build.outputs.date }}
 
+  scan:
+    # Trivy scan of the image just pushed (its sha-<commit> tag, not :latest). Report only: the
+    # findings go to the run summary and the Security tab; the publish never fails because of them.
+    # trivy-action MUST stay pinned to a full commit SHA (its tags were rewritten to malware in
+    # March 2026); Dependabot proposes SHA updates and tests/test_workflows.py enforces the pin.
+    needs: publish
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/autodate:sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: Scan the published image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          format: sarif
+          output: trivy-results.sarif
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH,MEDIUM
+          limit-severities-for-sarif: true   # SARIF ignores `severity` without this
+          exit-code: '0'
+
+      - name: Summary on the run page
+        if: always()
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          run = json.load(open('trivy-results.sarif'))['runs'][0]
+          rules = run['tool']['driver'].get('rules', [])
+          sevs = ('CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNKNOWN')
+          rows = []
+          for r in run.get('results', []):
+              tags = rules[r['ruleIndex']].get('properties', {}).get('tags', []) if 'ruleIndex' in r else []
+              lines = dict(l.split(': ', 1) for l in r['message']['text'].splitlines() if ': ' in l)
+              rows.append((next((t for t in tags if t in sevs), '?'), r['ruleId'], lines.get('Package', ''), lines.get('Installed Version', ''), lines.get('Fixed Version', '')))
+          print(f"### Trivy: {len(rows)} finding(s) with a fix available (medium and up)\n")
+          if rows:
+              print('| Severity | Vulnerability | Package | Installed | Fixed in |\n|---|---|---|---|---|')
+              for row in sorted(rows, key=lambda x: (sevs.index(x[0]) if x[0] in sevs else 9, x[2])):
+                  print('| ' + ' | '.join(row) + ' |')
+          PY
+
+      - name: Show the results on the Security tab
+        uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy-image
+
   release:
     # A GitHub release build-N for every image published from main, carrying the finished Unraid
     # template (build number + newest CHANGELOG sections in <Changes>) as unraid-template.xml.

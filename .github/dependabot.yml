@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # Proposes updates for the actions in .github/workflows, including new commit SHAs for
+  # actions pinned by SHA (aquasecurity/trivy-action must stay pinned to a full SHA).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: pip
+    directory: /
+    schedule: { interval: monthly }
