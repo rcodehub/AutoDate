@@ -2,6 +2,9 @@
 
 Newest first. The latest entries are copied into the Unraid template (shown in Community Applications) each time an image is published.
 
+### 2026-12-22
+- Fixed: the container exited right after starting when **Use Tailscale** was turned on in Unraid. Unraid's Tailscale option re-runs the image's start command in a way that broke it; the app now starts from a small script that works with and without Tailscale.
+
 ### 2026-12-21
 - Security: the image is now built on Python 3.15 (was 3.12) with the latest Debian security updates and the newest Flask/Waitress (and the unused `unzip` tool is no longer installed). pip is removed from the finished image (nothing installs packages at runtime), which clears the pip vulnerabilities that scanners reported.
 

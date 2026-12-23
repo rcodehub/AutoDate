@@ -37,4 +37,6 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
   CMD python3 -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/health' % os.environ.get('PORT', '8080'), timeout=4)" || exit 1
 
-CMD ["sh", "-c", "exec waitress-serve --listen=0.0.0.0:${PORT} --threads=8 main:app"]
+# Start through a script: the command must survive being joined into one string and run again with eval,
+# which Unraid's "Use Tailscale" option does (a quoted `sh -c "..."` then becomes `sh -c exec` and exits at once).
+CMD ["/bin/sh", "/app/start.sh"]
