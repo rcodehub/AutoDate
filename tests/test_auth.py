@@ -78,6 +78,30 @@ for _ in range(8):
 r = c2.post("/login", data={"username": "Justin", "password": "p@ss w0rd:with/odd$chars"})
 check("lockout after repeated failures", "e=locked" in r.headers["Location"] and c2.get("/api/status").status_code == 401)
 
+# --- behind Tailscale Serve/Funnel every visitor arrives from 127.0.0.1 with X-Forwarded-For
+m._fails.clear()
+def via_serve(client_addr):
+    return m.app.test_client(), {"REMOTE_ADDR": "127.0.0.1"}, {"X-Forwarded-For": client_addr}
+cs, env, hdr = via_serve("100.64.0.7")
+for _ in range(8):
+    cs.post("/login", data={"username": "x", "password": "y"}, environ_base=env, headers=hdr)
+check("serve: the failing tailnet device is locked out", "e=locked" in cs.post("/login", data={"username": "x", "password": "y"}, environ_base=env, headers=hdr).headers["Location"])
+check("serve: the lockout is keyed by the forwarded address", "100.64.0.7" in m._fails and "127.0.0.1" not in m._fails, list(m._fails))
+co, env2, hdr2 = via_serve("100.64.0.8")
+r = co.post("/login", data={"username": "Justin", "password": "p@ss w0rd:with/odd$chars"}, environ_base=env2, headers=hdr2)
+check("serve: another device can still log in", "e=locked" not in r.headers["Location"] and co.get("/api/status", environ_base=env2, headers=hdr2).status_code == 200)
+check("serve: only the last X-Forwarded-For entry counts (a client can't pick its own key)",
+      m.app.test_request_context("/", environ_base={"REMOTE_ADDR": "::1"}, headers={"X-Forwarded-For": "1.2.3.4, 100.64.0.9"}).__enter__() is not None and m.client_ip() == "100.64.0.9")
+with m.app.test_request_context("/", environ_base={"REMOTE_ADDR": "192.168.1.50"}, headers={"X-Forwarded-For": "100.64.0.9"}):
+    check("a LAN client can't fake its address with X-Forwarded-For", m.client_ip() == "192.168.1.50")
+with m.app.test_request_context("/", environ_base={"REMOTE_ADDR": "127.0.0.1"}):
+    check("loopback without the header stays 127.0.0.1", m.client_ip() == "127.0.0.1")
+r = cs.get("/login", environ_base=env, headers={**hdr, "X-Forwarded-Proto": "https", "Host": "autoapp.tail1234.ts.net"})
+check("serve: pages answer under the tailnet name", r.status_code == 200)
+r = m.app.test_client().get("/", environ_base=env, headers={**hdr, "Host": "autoapp.tail1234.ts.net"})
+check("serve: redirects stay relative (no LAN address in Location)", r.status_code == 302 and r.headers["Location"].startswith("/login"), r.headers.get("Location"))
+m._fails.clear()
+
 # --- blank username falls back to admin
 m = load_app(UI_USERNAME="", UI_PASSWORD="secret")
 c = m.app.test_client()

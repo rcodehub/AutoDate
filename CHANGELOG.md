@@ -2,6 +2,9 @@
 
 Newest first. The latest entries are copied into the Unraid template (shown in Community Applications) each time an image is published.
 
+### 2026-12-28
+- Tailscale: behind *Serve* or *Funnel* (Unraid's *Use Tailscale* on the container) each device now has its own failed-login count and shows up with its own address in the log, instead of all visitors sharing one. The README explains both ways to reach the app over Tailscale.
+
 ### 2026-12-22
 - Fixed: the container exited right after starting when **Use Tailscale** was turned on in Unraid. Unraid's Tailscale option re-runs the image's start command in a way that broke it; the app now starts from a small script that works with and without Tailscale.
 

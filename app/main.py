@@ -92,6 +92,23 @@ def creds_ok(user, password):
             and hmac.compare_digest((password or "").encode(), UI_PASS.encode()))
 
 
+LOOPBACK = ("127.0.0.1", "::1")
+
+
+def client_ip():
+    """The address a request came from, for the failed-login lockout and the log.
+    Tailscale Serve/Funnel (Unraid's per-container "Use Tailscale") proxies from inside the container,
+    so every visitor arrives as 127.0.0.1; it then passes the real address in X-Forwarded-For. Only a
+    loopback peer can be such a proxy here (LAN clients come in through Docker's bridge), so the header
+    is trusted only then, and its last entry (the one the proxy added) is used."""
+    peer = request.remote_addr or "?"
+    if peer in LOOPBACK:
+        fwd = [p.strip() for p in request.headers.get("X-Forwarded-For", "").split(",") if p.strip()]
+        if fwd:
+            return fwd[-1][:64]
+    return peer
+
+
 @app.before_request
 def require_login():
     if not AUTH_ON or request.path in ("/health", "/login", "/static/theme.js", "/static/styles.css", "/api/ui/look"):
@@ -100,7 +117,7 @@ def require_login():
         return None
     a = request.authorization                     # scripts may still send HTTP basic auth
     if a:
-        ip = request.remote_addr or "?"
+        ip = client_ip()
         if _locked(ip):
             print(f"[auth] basic auth blocked (too many failures) from {ip}", flush=True)
             return jsonify(error="Too many failed logins - try again in a few minutes", login=True), 429
@@ -117,7 +134,7 @@ def login():
     if not AUTH_ON:
         return redirect("/")
     if request.method == "POST":
-        ip = request.remote_addr or "?"
+        ip = client_ip()
         if _locked(ip):
             print(f"[auth] login blocked (too many failures) from {ip}", flush=True)
             return redirect("/login?e=locked")

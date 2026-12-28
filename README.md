@@ -90,6 +90,14 @@ The build number (top left of the web UI, and in the container log at start) goe
 
 See [`docker-compose.yml`](docker-compose.yml).
 
+## Remote access with Tailscale
+
+Either way works; nothing needs changing in the app.
+
+- **Tailscale on the server** (the Tailscale plugin, signed in): open `http://<server's Tailscale name or IP>:8846` from any device on your tailnet.
+- **Tailscale for this container** (Unraid 7: Docker → edit the container → *Use Tailscale*): pick a Tailscale host name and turn on *Serve* to get `https://<host name>.<tailnet>.ts.net`. Unraid picks the port from the WebUI setting and keeps the Tailscale state in `/data/.tailscale_state`. In bridge mode the usual LAN address only keeps working with *Tailscale Userspace Networking* enabled.
+- *Funnel* puts the page on the public internet: set `UI_PASSWORD` first. Behind Serve/Funnel the failed-login lockout counts each device separately.
+
 ## License
 
 MIT – see [LICENSE](LICENSE).

@@ -43,6 +43,8 @@ check("it runs the app's start script", "/app/start.sh" in words, words)
 start = open(os.path.join(ROOT, "app", "start.sh")).read()
 check("start.sh starts waitress with exec on PORT (default 8080)",
       "exec waitress-serve --listen=0.0.0.0:${PORT:-8080}" in start and "main:app" in start)
+check("start.sh trusts only the in-container proxy (Tailscale Serve) for X-Forwarded-For",
+      "--trusted-proxy=127.0.0.1" in start and "x-forwarded-for" in start and "--trusted-proxy=*" not in start)
 check("start.sh has Unix line endings", "\r" not in start)
 r = subprocess.run(["sh", "-n", os.path.join(ROOT, "app", "start.sh")], capture_output=True, text=True)
 check("start.sh is valid sh", r.returncode == 0, r.stderr)
