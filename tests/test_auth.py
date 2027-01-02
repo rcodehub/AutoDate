@@ -113,5 +113,34 @@ m = load_app()
 c = m.app.test_client()
 check("no password: UI open", c.get("/api/status").status_code == 200 and c.get("/login").status_code == 302)
 
+
+# --- a changed password or user name signs everyone out (the session carries a keyed hash of both)
+m = load_app(UI_USERNAME="", UI_PASSWORD="secret")
+c = m.app.test_client()
+c.post("/login", data={"username": "admin", "password": "secret"})
+keep = open(os.path.join(os.environ["DATA_DIR"], "secret.key")).read()
+NAME = m.app.config["SESSION_COOKIE_NAME"]
+cookie = c.get_cookie(NAME).value
+for env, ok in (({"UI_PASSWORD": "secret"}, True), ({"UI_PASSWORD": "secret", "UI_USERNAME": "ADMIN"}, True),
+                ({"UI_PASSWORD": "new"}, False), ({"UI_PASSWORD": "secret", "UI_USERNAME": "other"}, False)):
+    m = load_app(**env)
+    m.app.secret_key = keep                                       # the same app data folder
+    c = m.app.test_client()
+    c.set_cookie(NAME, cookie)
+    check(f"old sign-in after a restart with {sorted(env.items())}: {'kept' if ok else 'ended'}",
+          (c.get("/api/status").status_code == 200) is ok)
+    check(f"  ... and the login page agrees ({'kept' if ok else 'ended'})",
+          (c.get("/login").status_code == 302) is ok)
+m = load_app(UI_PASSWORD="x")
+m.app.secret_key = keep
+with m.app.test_client() as c:
+    with c.session_transaction() as old:
+        old["ok"] = True                                          # a cookie from before this check existed
+    check("sign-ins from older builds are not accepted", c.get("/api/status").status_code == 401)
+    r = c.get("/login")
+    check("protective headers", r.headers.get("X-Content-Type-Options") == "nosniff"
+          and r.headers.get("X-Frame-Options") == "SAMEORIGIN" and r.headers.get("Referrer-Policy") == "same-origin", dict(r.headers))
+    check("the login page's files are open", all(c.get(f).status_code == 200 for f in ("/static/theme.js", "/static/styles.css")))
+
 print("\nALL PASSED" if not FAILS else f"\nFAILED: {FAILS}")
 sys.exit(1 if FAILS else 0)

@@ -2,6 +2,9 @@
 
 Newest first. The latest entries are copied into the Unraid template (shown in Community Applications) each time an image is published.
 
+### 2027-01-02
+- Security: changing `UI_PASSWORD` or `UI_USERNAME` now signs out every browser that was signed in (before, they stayed signed in for up to 30 days). **After this update you need to sign in once again.** The pages also tell browsers not to let other websites show them inside a frame.
+
 ### 2027-01-01
 - **Update notices and What's New:** the app checks GitHub every 12 hours for a newer build. When there is one, a button next to the build number and a notice at the top say so; **What's new** lists the changes in every build since yours. After you update, a notice offers the changes since the build you had. Settings has a new **Updates** section: Check now, What's new (works without internet) and a switch to turn the checks off. Nothing is ever installed by the app.
 
