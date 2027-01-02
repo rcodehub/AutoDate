@@ -20,6 +20,8 @@ RUN pip install --no-cache-dir -r requirements.txt \
  && python3 --version && ! python3 -m pip --version 2>/dev/null
 
 COPY app/ /app/
+# the changelog, for "What's new" without internet
+COPY CHANGELOG.md /app/CHANGELOG.md
 
 # Set by the publish workflow (GitHub Actions run number, commit, time); shown in the web UI
 ARG BUILD_NUMBER=dev

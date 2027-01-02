@@ -11,6 +11,7 @@ from datetime import timedelta
 from flask import Flask, jsonify, redirect, request, send_from_directory, session
 
 import mounts
+import updates as upd
 import settings
 import engine as engine_mod
 from engine import Engine
@@ -211,6 +212,15 @@ scheduler = Scheduler()
 if not os.environ.get("NO_SCHEDULER"):
     scheduler.start()
 
+# Newer builds on GitHub and their notes ("What's New"). The image carries CHANGELOG.md next to the app.
+_here = os.path.dirname(os.path.abspath(__file__))
+UPDATES_SWITCH = upd.Switch(os.path.join(CONFIG_DIR, "updates.json"))
+updates = upd.Updates("AutoDate", "rcodehub/AutoDate", BUILD["number"], UPDATES_SWITCH,
+                      next((c for c in (os.path.join(_here, "CHANGELOG.md"), os.path.join(_here, "..", "CHANGELOG.md"))
+                            if os.path.isfile(c)), ""))
+if not os.environ.get("NO_SCHEDULER"):
+    updates.start()
+
 
 # ---------------------------------------------------------------- pages / API
 def json_body():
@@ -231,6 +241,26 @@ def index():
 @app.route("/health")
 def health():
     return jsonify(ok=True, build=BUILD["number"])
+
+
+@app.route("/api/updates", methods=["GET", "POST"])
+def api_updates():
+    """GET: what is known about newer builds. POST {"enabled": bool} switches the automatic check,
+    {"check": true} asks GitHub now."""
+    if request.method == "POST":
+        data, err = json_body()
+        if err:
+            return err
+        if "enabled" in data:
+            if not isinstance(data["enabled"], bool):
+                return jsonify(ok=False, error="enabled must be true or false."), 400
+            try:
+                UPDATES_SWITCH.set(data["enabled"])
+            except OSError as e:
+                return jsonify(ok=False, error=f"Could not save the setting: {e.strerror or e}"), 500
+        if data.get("check") is True:
+            updates.check()
+    return jsonify(updates.state())
 
 
 @app.route("/api/status")

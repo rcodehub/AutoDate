@@ -6,6 +6,7 @@
 <title>AutoDate</title>
 <meta name="theme-color" content="#ffffff">
 <script src="/static/theme.js"></script>
+<script src="/static/updates.js"></script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M9 5h9.5l4.5 4.5V27H9z' fill='%23308982' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M13 7.5h2M15 9.5h-2M13 11.5h2' stroke='white' stroke-width='1.6'/%3E%3Crect x='11.5' y='16' width='9' height='8' rx='1.2' fill='white'/%3E%3Crect x='12.8' y='19' width='6.4' height='3.8' fill='%23308982'/%3E%3Crect x='13.3' y='14.5' width='1.6' height='2.5' rx='.6' fill='white'/%3E%3Crect x='17.1' y='14.5' width='1.6' height='2.5' rx='.6' fill='white'/%3E%3C/svg%3E">
 <style>
 :root {
@@ -251,6 +252,23 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 .actrow.no .why { color: var(--bad); }
 .actrow .perm { color: var(--bad); font-weight: 700; }
 @media (max-width: 560px) { .arbar input[type=text] { max-width: none; } }
+/* update notice and What's New (same in AutoExtract, AutoCompress, AutoDate) */
+.updbtn { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--accent); color: var(--accent-ink, #fff); border-color: var(--accent); }
+.updbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.updbar .spacer { flex: 1; }
+#dlgNews { width: min(640px, 94vw); }
+#dlgNews .dlg-b { max-height: 62vh; padding: 12px 18px; }
+.wn-rel + .wn-rel { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.wn-rel > h3 { margin: 0 0 4px; font-size: 15px; }
+.wn-rel > h3 .muted { font-weight: 400; font-size: 12px; margin-left: 6px; }
+.wn-text ul { margin: 4px 0; padding-left: 20px; }
+.wn-text li { margin: 4px 0; line-height: 1.45; }
+.wn-text h4 { margin: 10px 0 2px; font-size: 13px; }
+.wn-text p { margin: 4px 0; }
+.wn-text code { font-size: 12px; }
+.wn-text a, #newsLink { color: var(--accent-text, var(--accent)); }
+#dlgNews .dlg-f { flex-wrap: wrap; }
+#newsHow:not(:empty) { flex-basis: 100%; }
 </style>
 <link rel="stylesheet" href="/static/styles.css">
 </head>
@@ -261,6 +279,7 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
       <h1>AutoDate</h1>
       <span id="pill" class="pill">Idle</span>
       <span id="build" class="buildtag"></span>
+      <button id="btnUpd" class="updbtn" hidden title="A newer build is published - see what's new">Update available</button>
       <span class="spacer"></span>
       <button id="btnRun" class="primary">Run now</button>
       <button id="btnOne" title="Scan the archives in one folder you pick, right now, independent of the source folders and the schedule">Scan folder…</button>
@@ -280,6 +299,7 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 </header>
 
 <main class="wrap">
+  <div id="updBanner"></div>
   <div id="banner"></div>
 
   <!-- STATUS -->
@@ -438,6 +458,13 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
       <span id="saveMsg" class="muted small"></span>
     </div>
     <div id="storeInfo" class="muted small" style="margin-top:6px"></div>
+    <section class="card" style="margin-top:16px">
+      <h2>Updates</h2>
+      <p class="muted small" style="margin:0 0 8px">Installed: <b id="updInstalled">-</b> <span id="updState"></span></p>
+      <div class="check"><input type="checkbox" id="updEnabled"><div><label for="updEnabled">Check GitHub for new builds every 12 hours</label>
+        <div class="hint">Only tells you (a notice at the top and a button next to the build number); nothing is installed. Update the container the usual way (Unraid: Docker tab, Check for updates). Saved right away.</div></div></div>
+      <div class="row" style="gap:8px;margin-top:8px"><button class="small" id="updCheck">Check now</button><button class="small" id="updNews">What's new</button></div>
+    </section>
   </div>
 
   <!-- STATS -->
@@ -525,6 +552,13 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
     <div id="oneErr" class="missing" hidden></div>
   </div>
   <div class="dlg-f"><button id="oneCancel">Cancel</button><button class="primary" id="oneStart">Scan</button></div>
+</dialog>
+
+<dialog id="dlgNews">
+  <div class="dlg-h" id="newsTitle">What's new</div>
+  <div class="dlg-b" id="newsBody"></div>
+  <div class="dlg-f"><span class="muted small" id="newsHow"></span><span class="spacer" style="flex:1"></span>
+    <a id="newsLink" href="#" target="_blank" rel="noopener" class="small">All builds on GitHub</a><button class="primary" id="newsClose">Close</button></div>
 </dialog>
 
 <dialog id="dlg">
@@ -1755,6 +1789,56 @@ setInterval(() => {
   if (on && (running || arWasRunning)) loadArchives();
   arWasRunning = running;
 }, 4000);
+
+const UPD_KEY = "ad";
+// ---------------------------------------------------------------- updates and What's New (same in all three apps)
+let upd = null;
+function newsDialog(kind, prev) {
+  const s = AppUpdates.sections(upd, kind, prev);
+  $("newsTitle").textContent = kind === "available" ? "Build " + upd.latest + " is available"
+    : kind === "updated" ? "Updated to build " + upd.build : "What's new";
+  $("newsHow").textContent = kind === "available" ? "Update the container the usual way (Unraid: Docker tab, Check for updates)." : "";
+  $("newsLink").href = kind === "available" ? upd.url : upd.page;
+  $("newsBody").replaceChildren(...(s.length ? s.map((r) => h("div", { class: "wn-rel" },
+    h("h3", {}, r.title, r.date ? " " : "", r.date ? h("span", { class: "muted" }, r.date) : ""), AppUpdates.render(r.notes)))
+    : [h("p", { class: "muted" }, "No notes found.")]));
+  $("dlgNews").showModal();
+}
+function showUpdates(u) {
+  upd = u;
+  const hidden = AppUpdates.hidden(UPD_KEY, u.latest);
+  $("btnUpd").hidden = !u.available;
+  $("btnUpd").textContent = "Build " + u.latest + " available";
+  const bar = [];
+  const prev = AppUpdates.lastSeen(UPD_KEY);
+  if (u.build && prev && prev < u.build) {
+    bar.push(h("div", { class: "banner ok updbar" }, "Updated to build " + u.build + ".", h("span", { class: "spacer" }),
+      h("button", { class: "small", onclick: () => { AppUpdates.markSeen(UPD_KEY, u.build); newsDialog("updated", prev); showUpdates(upd); } }, "What's new"),
+      h("button", { class: "small", onclick: () => { AppUpdates.markSeen(UPD_KEY, u.build); showUpdates(upd); } }, "Dismiss")));
+  } else if (u.build && !prev) AppUpdates.markSeen(UPD_KEY, u.build);      // first visit: nothing to tell
+  if (u.available && !hidden) {
+    bar.push(h("div", { class: "banner warn updbar" }, "Build " + u.latest + " is available (you have build " + u.build + ").", h("span", { class: "spacer" }),
+      h("button", { class: "small", onclick: () => newsDialog("available") }, "What's new"),
+      h("button", { class: "small", onclick: () => { AppUpdates.hide(UPD_KEY, u.latest); showUpdates(upd); } }, "Not now")));
+  }
+  $("updBanner").replaceChildren(...bar);
+  $("updInstalled").textContent = u.build ? "build " + u.build : "a build made by hand (not compared)";
+  $("updEnabled").checked = u.enabled;
+  $("updState").textContent = !u.enabled ? "- automatic checks are off." : u.error ? "- " + u.error
+    : !u.checked ? "- not checked yet." : u.available ? "- build " + u.latest + " is available."
+    : u.build ? "- up to date (checked " + ago(u.checked) + ")." : "- the newest published build is " + u.latest + ".";
+}
+const loadUpdates = (body) => (body ? post("/api/updates", body) : api("/api/updates")).then(showUpdates);
+$("btnUpd").addEventListener("click", () => newsDialog("available"));
+$("updNews").addEventListener("click", () => newsDialog(upd && upd.available ? "available" : "installed"));
+$("newsClose").addEventListener("click", () => $("dlgNews").close());
+$("updEnabled").addEventListener("change", () => loadUpdates({ enabled: $("updEnabled").checked }).catch((e) => banner("bad", e.message)));
+$("updCheck").addEventListener("click", async () => {
+  $("updCheck").disabled = true;
+  try { await loadUpdates({ check: true }); } catch (e) { banner("bad", e.message); } finally { $("updCheck").disabled = false; }
+});
+loadUpdates().catch(() => {});
+setInterval(() => loadUpdates().catch(() => {}), 30 * 60 * 1000);
 
 // ---------------------------------------------------------------- go
 loadSettings().catch((e) => banner("bad", "Could not load settings: " + e.message));

@@ -2,6 +2,9 @@
 
 Newest first. The latest entries are copied into the Unraid template (shown in Community Applications) each time an image is published.
 
+### 2027-01-01
+- **Update notices and What's New:** the app checks GitHub every 12 hours for a newer build. When there is one, a button next to the build number and a notice at the top say so; **What's new** lists the changes in every build since yours. After you update, a notice offers the changes since the build you had. Settings has a new **Updates** section: Check now, What's new (works without internet) and a switch to turn the checks off. Nothing is ever installed by the app.
+
 ### 2026-12-28
 - Tailscale: behind *Serve* or *Funnel* (Unraid's *Use Tailscale* on the container) each device now has its own failed-login count and shows up with its own address in the log, instead of all visitors sharing one. The README explains both ways to reach the app over Tailscale.
 
